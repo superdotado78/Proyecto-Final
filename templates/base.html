@@ -3,19 +3,66 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}FerreMAS{% endblock %}</title>
+    <title>{% block title %}FerreTODO{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
-        body { background-color: #f9f9f9; }
-        .navbar-brand { font-weight: bold; }
-        .footer { margin-top: 3rem; padding: 1rem; background-color: #e9ecef; }
+    /* Estilos globales y de Bootstrap */
+    body { background-color: #2866ec; }
+    .navbar-brand { font-weight: bold; }
+    /* Ajustado el color de fondo del footer para mayor contraste */
+    .footer { margin-top: 3rem; padding: 1rem; background-color: #4bb8ee; }
+
+    /* --- ESTILOS PERSONALIZADOS --- */
+    
+    /* Títulos y textos sobre fondos oscuros (Amarillo) */
+    .text-ferretodo {
+        color: rgb(250, 237, 56) !important;
+    }
+
+    /* Estilo para el texto dentro del footer (Oscuro/negro para contraste con fondo azul claro) */
+    .footer-text {
+        color: #1a1a1a; /* Cambiado a negro oscuro para mejor legibilidad */
+        font-size: 0.9em;
+    }
+
+    /* --- ESTILOS PARA IMAGEN QUE SE DESLIZA Y SE DETIENE --- */
+    .moving-image-container {
+        width: 100%;
+        overflow: hidden; 
+        margin: 20px 0;
+        height: 200px; /* Aumentado para dar espacio a la imagen */
+        position: relative; 
+    }
+
+    .moving-image {
+        position: absolute; 
+        left: -100%; /* Inicialmente fuera de la pantalla a la izquierda */
+        
+        /* CAMBIOS CLAVE AQUÍ: */
+        animation: slideToCenter 1.5s ease-out forwards; 
+        
+        height: 250px; /* Tamaño de la imagen más grande */
+        width: auto;
+    }
+
+    @keyframes slideToCenter {
+        0% { 
+            left: -100%; /* Comienza fuera del lado izquierdo */
+        } 
+        100% { 
+            left: 50%; /* Se mueve al 50% del contenedor */
+            transform: translateX(-50%); /* Ajusta al centro verdadero */
+        }
+    }
+    
+    /* Puedes añadir más estilos aquí (ej: .bg-ferretodo-light) */
     </style>
 </head>
 <body>
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
     <div class="container">
-        <a class="navbar-brand" href="{{ url_for('tienda') }}">FerreMAS</a>
+        <a class="navbar-brand" href="{{ url_for('tienda') }}">FerreTODO</a>
         
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
             <span class="navbar-toggler-icon"></span>
@@ -87,7 +134,7 @@
 
 <footer class="footer text-center">
     <div class="container">
-        <span class="text-muted">© 2025 FerreMAS - Pedro Zurita</span>
+        <span class="footer-text">© 2025 FerreTODO - Jorge Dìaz - Fernando Corrales</span>
     </div>
 </footer>
 

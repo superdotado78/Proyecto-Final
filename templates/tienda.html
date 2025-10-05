@@ -1,40 +1,38 @@
 {% extends "base.html" %}
-{% block title %}Tienda - FerreMAS{% endblock %}
+{% block title %}Tienda - FerreTODO{% endblock %}
 
 {% block content %}
-<h2>Bienvenido a la Tienda FerreMAS</h2>
-<p>Aquí podrás ver y comprar productos de ferretería.</p>
+<div class="p-2 mb-4 bg-primary rounded-3 text-ferretodo">
+    <div class="container-fluid py-2"> 
+        <h1 class="display-5 fw-bold">Bienvenido a la Tienda FerreTODO</h1>
+        <p class="fs-4">Tu tienda ONLINE de ferretería.</p>
+    </div>
+</div>
+
+<div class="moving-image-container">
+    <img src="https://lhenriques.com/lh/wp-content/uploads/2020/01/slide1-1ferreteria.png" alt="Icono móvil" class="moving-image">
+</div>
 
 <div class="row mt-4">
     {% for producto in productos %}
-    <div class="col-md-4 mb-3">
-        <div class="card">
+<div class="col-md-3 mb-3">
+    <div class="card h-100"> 
+        <img src="{{ producto[4] }}" class="card-img-top" alt="{{ producto[1] }}" style="height: 150px; object-fit: cover;">
+        
+        <div class="card-body">
+            <h5 class="card-title">{{ producto[1] }}</h5> 
+            <p class="card-text text-muted">Stock: {{ producto[2] }}</p>
+            <p class="text-success fw-bold">${{ producto[3] }}</p>
             
-            {% if producto[4] %}
-            <img src="{{ producto[4] }}" class="card-img-top" alt="{{ producto[1] }}" style="height: 200px; object-fit: cover;">
-            {% else %}
-            <div class="card-img-top text-center p-5 bg-light" style="height: 200px; line-height: 100px;">
-                Imagen no disponible
-            </div>
-            {% endif %}
-
-            <div class="card-body">
-                <h5 class="card-title">{{ producto[1] }}</h5>
-                <p class="card-text">Stock: {{ producto[2] }}</p>
-                <p class="text-success fw-bold">${{ producto[3] }}</p>
-                
-                <form method="POST" action="{{ url_for('agregar_carrito', id=producto[0]) }}">
-                    <div class="input-group">
-                        <input type="number" name="cantidad" class="form-control" value="1" min="1" max="{{ producto[2] }}" required>
-                        <button type="submit" class="btn btn-primary">
-                            Agregar al carrito
-                        </button>
-                    </div>
-                </form>
-
-            </div>
+            <form action="{{ url_for('agregar_carrito', id=producto[0]) }}" method="POST">
+                <div class="input-group mb-3">
+                    <input type="number" name="cantidad" class="form-control form-control-sm" value="1" min="1" max="{{ producto[2] }}" required>
+                    <button class="btn btn-primary btn-sm" type="submit">Añadir</button>
+                </div>
+            </form>
         </div>
     </div>
-    {% endfor %}
+</div>
+{% endfor %}
 </div>
 {% endblock %}

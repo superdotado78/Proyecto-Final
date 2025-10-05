@@ -45,11 +45,10 @@
                             <td>
                                 <a href="{{ url_for('producto_form', id=p[0]) }}" class="btn btn-sm btn-outline-primary">Editar</a>
                                 <a href="{{ url_for('borrar_producto', id=p[0]) }}" 
-                                   class="btn btn-sm btn-outline-danger"
-                                   onclick="return confirm('¿Estás seguro de eliminar este producto?');">
-                                    Borrar
-                                </a>
-                            </td>
+                                class="btn btn-sm btn-danger"
+                                onclick="return confirm('¿Estás seguro de desactivar este producto?');">
+                                Desactivar</a>
+                             </td>
                         </tr>
                         {% endfor %}
                     </tbody>

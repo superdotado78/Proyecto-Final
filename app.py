@@ -37,8 +37,8 @@ def tienda():
     init_cart()
     conn = get_db_connection()
     cursor = conn.cursor()
-    # Incluye 'imagen_url' (índice 4 en el fetchall)
-    cursor.execute("SELECT id, nombre, cantidad, precio, imagen_url FROM productos WHERE cantidad > 0 ORDER BY nombre")
+    # CAMBIO CRUCIAL: Añadir 'imagen_url' y 'activo = 1'
+    cursor.execute("SELECT id, nombre, cantidad, precio, imagen_url FROM productos WHERE cantidad > 0 AND activo = 1 ORDER BY nombre")
     productos = cursor.fetchall()
     conn.close()
     return render_template('tienda.html', productos=productos)
@@ -50,20 +50,27 @@ def login():
         password = request.form['password']
 
         conn = get_db_connection()
-        cursor = conn.cursor(pymysql.cursors.DictCursor)
-        cursor.execute("SELECT idusuario, usuario, password, rol FROM usuarios WHERE usuario = %s", (usuario,))
+        cursor = conn.cursor()
+        
+        # PASO A: La consulta DEBE OBTENER 'activo' (será user_data[3])
+        cursor.execute("SELECT idusuario, password, rol, activo FROM usuarios WHERE usuario = %s", (usuario,))
         user_data = cursor.fetchone()
         conn.close()
 
-        if user_data and check_password_hash(user_data['password'], password):
-            session['usuario_id'] = user_data['idusuario']
-            session['usuario'] = user_data['usuario']
-            session['rol'] = user_data['rol']
-            flash(f"Bienvenido, {user_data['usuario']}!", "success")
+        # PASO B: Verificar 3 cosas: 1. Existe, 2. Contraseña es correcta, 3. ESTÁ ACTIVO (user_data[3] == 1)
+        if user_data and check_password_hash(user_data[1], password) and user_data[3] == 1:
+            
+            # Si pasa las 3 verificaciones, inicia sesión
+            session['usuario_id'] = user_data[0]
+            session['usuario'] = usuario
+            session['rol'] = user_data[2]
+            
+            flash("¡Bienvenido!", "success")
             return redirect(url_for('dashboard'))
         else:
-            flash("Usuario o contraseña incorrectos.", "error")
-
+            # Mensaje genérico, sin revelar si falló el usuario/password o el estado 'activo'
+            flash("Credenciales inválidas o la cuenta está inactiva.", "error")
+    
     return render_template('login.html')
 
 @app.route('/logout')
@@ -210,17 +217,17 @@ def comprar():
 
 @app.route('/productos')
 def productos():
-    if 'usuario' not in session or session['rol'] not in ['administrador', 'empleado']:
-        flash("Acceso denegado. Solo personal autorizado.", "error")
+    if 'usuario' not in session or session['rol'] != 'administrador':
+        flash("Acceso denegado. Solo administradores.", "error")
         return redirect(url_for('login'))
-    
+
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT id, nombre, cantidad, precio, imagen_url FROM productos ORDER BY id DESC")
+    # AÑADIR FILTRO: WHERE activo=1 (Para la gestión diaria)
+    cursor.execute("SELECT id, nombre, cantidad, precio FROM productos WHERE activo = 1 ORDER BY nombre")
     productos = cursor.fetchall()
     conn.close()
     return render_template('productos.html', productos=productos)
-
 
 @app.route('/producto_form', methods=['GET', 'POST'])
 @app.route('/producto_form/<int:id>', methods=['GET', 'POST'])
@@ -266,22 +273,26 @@ def producto_form(id=None):
     return render_template('producto_form.html', id=id, producto=producto)
 
 
-@app.route('/borrar_producto/<int:id>')
+@app.route('/producto/borrar/<int:id>')
 def borrar_producto(id):
     if 'usuario' not in session or session['rol'] != 'administrador':
-        flash("Acceso denegado. Solo administradores pueden borrar productos.", "error")
-        return redirect(url_for('productos'))
+        flash("Acceso denegado. Solo administradores.", "error")
+        return redirect(url_for('login'))
 
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
-        cursor.execute("DELETE FROM productos WHERE id = %s", (id,))
+        
+        # CAMBIO CLAVE: Usamos UPDATE para marcar como inactivo (Soft Delete)
+        # Esto asume que tienes la columna 'activo' en tu tabla 'productos'.
+        cursor.execute("UPDATE productos SET activo = 0 WHERE id=%s", (id,))
+        
         conn.commit()
         conn.close()
-        flash("Producto eliminado correctamente.", "success")
+        flash("Producto desactivado correctamente. Se mantendrá su historial de ventas.", "success")
     except Exception as e:
-        flash(f"Error al eliminar el producto: {str(e)}", "error")
-        
+        flash(f"Error al desactivar: {str(e)}", "error")
+
     return redirect(url_for('productos'))
 
 
@@ -379,24 +390,43 @@ def usuario_form(id=None):
 @app.route('/borrar_usuario/<int:id>')
 def borrar_usuario(id):
     if 'usuario' not in session or session['rol'] != 'administrador':
-        flash("Acceso denegado. Solo administradores pueden borrar usuarios.", "error")
-        return redirect(url_for('login'))
+        flash("Acceso denegado. Solo administradores pueden gestionar usuarios.", "error")
+        return redirect(url_for('gestionar_usuarios'))
 
-    # Bloquear la eliminación de la propia cuenta
-    if int(id) == session['usuario_id']:
-        flash("No puedes eliminar tu propia cuenta mientras está activa.", "error")
+    # Evitar que un administrador se borre a sí mismo
+    if int(id) == session.get('usuario_id'):
+        flash("No puedes desactivar tu propia cuenta mientras está activa.", "error")
         return redirect(url_for('gestionar_usuarios'))
 
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
         
-        cursor.execute("DELETE FROM usuarios WHERE idusuario = %s", (id,))
-        conn.commit()
+        # 1. CONTAR VENTAS ASOCIADAS
+        cursor.execute("SELECT COUNT(*) FROM ventas WHERE usuario_id = %s", (id,))
+        ventas_count = cursor.fetchone()[0]
+        
+        if ventas_count > 0:
+            # Opción 1: TIENE VENTAS ASOCIADAS (Solo Inactivar)
+            
+            # Nota: Esto asume que tienes la columna 'activo' en tu tabla usuarios.
+            # Si no la tienes, DEBES crearla: ALTER TABLE usuarios ADD COLUMN activo TINYINT(1) DEFAULT 1;
+            cursor.execute("UPDATE usuarios SET activo = 0 WHERE idusuario = %s", (id,))
+            conn.commit()
+            flash("El usuario tiene ventas asociadas. Solo se ha **inactivado** su cuenta.", "warning")
+            
+        else:
+            # Opción 2: NO TIENE VENTAS ASOCIADAS (Borrado Físico)
+            
+            # Borrar el usuario de forma permanente
+            cursor.execute("DELETE FROM usuarios WHERE idusuario = %s", (id,))
+            conn.commit()
+            flash("Usuario eliminado permanentemente (no tenía ventas asociadas).", "success")
+            
         conn.close()
-        flash("Usuario eliminado correctamente.", "success")
+        
     except Exception as e:
-        flash(f"Error al eliminar el usuario: {str(e)}", "error")
+        flash(f"Error al procesar la solicitud: {str(e)}", "error")
         
     return redirect(url_for('gestionar_usuarios'))
 
