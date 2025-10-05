@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}{% if id %}Editar Usuario{% else %}Nuevo Usuario{% endif %} - FerreMAS{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">{% if id %}Editar Usuario: {{ user_data.usuario }}{% else %}Crear Nuevo Usuario{% endif %}</h4>
+            </div>
+            <div class="card-body">
+
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Usuario</label>
+                        <input type="text" class="form-control" name="usuario" 
+                               value="{{ user_data.usuario if user_data else '' }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Contraseña</label>
+                        <input type="password" class="form-control" name="password" 
+                               {% if not id %}required{% endif %}
+                               placeholder="{% if id %}Dejar vacío para no cambiarla{% else %}Requerida para nuevo usuario{% endif %}">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Rol</label>
+                        <select class="form-select" name="rol" required>
+                            {% set current_rol = user_data.rol if user_data else '' %}
+                            <option value="cliente" {% if current_rol == 'cliente' %}selected{% endif %}>Cliente</option>
+                            <option value="empleado" {% if current_rol == 'empleado' %}selected{% endif %}>Empleado</option>
+                            <option value="administrador" {% if current_rol == 'administrador' %}selected{% endif %}>Administrador</option>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success">
+                        {% if id %}Actualizar Usuario{% else %}Crear Usuario{% endif %}
+                    </button>
+                    <a href="{{ url_for('gestionar_usuarios') }}" class="btn btn-outline-secondary">Cancelar</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

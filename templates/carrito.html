@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Carrito de Compras{% endblock %}
+
+{% block content %}
+<h2>Tu Carrito</h2>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+{% if carrito %}
+<table class="table">
+    <thead>
+        <tr>
+            <th>Producto</th>
+            <th>Cantidad</th>
+            <th>Precio Unitario</th>
+            <th>Subtotal</th>
+            <th>Acción</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for id, item in carrito.items() %}
+        <tr>
+            <td>{{ item.nombre }}</td>
+            <td>{{ item.cantidad }}</td>
+            <td>${{ item.precio }}</td>
+            <td>${{ item.precio * item.cantidad }}</td>
+            <td>
+                <a class="btn btn-sm btn-danger" href="{{ url_for('eliminar_carrito', id=id) }}">Eliminar</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+<p class="fw-bold">Total: ${{ total }}</p>
+
+<form method="POST" action="{{ url_for('comprar') }}">
+    <button type="submit" class="btn btn-success">Finalizar Compra</button>
+</form>
+
+{% else %}
+<p>No hay productos en el carrito.</p>
+{% endif %} 
+{% endblock %}

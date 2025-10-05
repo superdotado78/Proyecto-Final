@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - FerreMAS{% endblock %}
+
+{% block content %}
+<h2>Panel de Control</h2>
+<p>Bienvenido, <strong>{{ usuario }}</strong> (Rol: {{ rol }}).</p>
+
+<div class="alert alert-info">
+    {% if rol == 'administrador' %}
+        Eres administrador. Puedes gestionar usuarios y productos desde el menú.
+    {% elif rol == 'empleado' %}
+        Eres empleado. Puedes gestionar inventario y ventas.
+    {% else %}
+        Eres cliente. ¡Visita la tienda para comprar productos!
+    {% endif %}
+</div>
+
+<div class="d-flex gap-2">
+    <a href="{{ url_for('tienda') }}" class="btn btn-primary">Ir a la Tienda</a>
+    <a href="{{ url_for('ver_carrito') }}" class="btn btn-success">Ver Carrito</a>
+    
+    {% if rol == 'administrador' %}
+        <a href="{{ url_for('productos') }}" class="btn btn-warning">Gestión de Productos</a>
+        <a href="{{ url_for('gestionar_usuarios') }}" class="btn btn-secondary">Gestión de Usuarios</a>
+    {% endif %}
+</div>
+{% endblock %}

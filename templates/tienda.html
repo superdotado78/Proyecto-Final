@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Tienda - FerreMAS{% endblock %}
+
+{% block content %}
+<h2>Bienvenido a la Tienda FerreMAS</h2>
+<p>Aquí podrás ver y comprar productos de ferretería.</p>
+
+<div class="row mt-4">
+    {% for producto in productos %}
+    <div class="col-md-4 mb-3">
+        <div class="card">
+            
+            {% if producto[4] %}
+            <img src="{{ producto[4] }}" class="card-img-top" alt="{{ producto[1] }}" style="height: 200px; object-fit: cover;">
+            {% else %}
+            <div class="card-img-top text-center p-5 bg-light" style="height: 200px; line-height: 100px;">
+                Imagen no disponible
+            </div>
+            {% endif %}
+
+            <div class="card-body">
+                <h5 class="card-title">{{ producto[1] }}</h5>
+                <p class="card-text">Stock: {{ producto[2] }}</p>
+                <p class="text-success fw-bold">${{ producto[3] }}</p>
+                
+                <form method="POST" action="{{ url_for('agregar_carrito', id=producto[0]) }}">
+                    <div class="input-group">
+                        <input type="number" name="cantidad" class="form-control" value="1" min="1" max="{{ producto[2] }}" required>
+                        <button type="submit" class="btn btn-primary">
+                            Agregar al carrito
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
